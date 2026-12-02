@@ -1578,6 +1578,8 @@ odm/firmware/film_model.tflite
 odm/firmware/glove_model.tflite
 
 # Thermal config
+vendor/etc/thermal-map.conf
+vendor/etc/thermald-devices.conf
 odm/etc/thermal-4k.conf
 odm/etc/thermal-arvr.conf
 odm/etc/thermal-backup.conf
