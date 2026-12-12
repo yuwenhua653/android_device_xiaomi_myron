@@ -19,10 +19,12 @@ TARGET_SCREEN_DENSITY := 520
 include $(DEVICE_PATH)/kernel/BoardConfigKernel.mk
 
 TARGET_ODM_PROP += $(DEVICE_PATH)/configs/properties/odm.prop
+TARGET_SYSTEM_EXT_PROP += $(DEVICE_PATH)/configs/properties/system_ext.prop
 TARGET_VENDOR_PROP += $(DEVICE_PATH)/configs/properties/vendor.prop
 
 # Label the CIT collision switch with the existing sensor property type.
 BOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/vendor
+SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/private
 
 # Platform
 BOOT_SECURITY_PATCH := $(PLATFORM_SECURITY_PATCH)

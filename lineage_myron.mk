@@ -24,8 +24,8 @@ PRODUCT_MANUFACTURER := Xiaomi
 TARGET_BOOT_ANIMATION_RES := 1080
 
 PRODUCT_BUILD_PROP_OVERRIDES += \
-    BuildDesc="myron-user 17 CP2A.260605.016 OS4.0.0.15.XPMCNXM release-keys" \
-    BuildFingerprint=Redmi/myron/myron:17/CP2A.260605.016/OS4.0.0.15.XPMCNXM:user/release-keys \
+    BuildDesc="myron-user 17 CP2A.260605.016 OS4.0.6.0.XPMCNXM release-keys" \
+    BuildFingerprint=Redmi/myron/myron:17/CP2A.260605.016/OS4.0.6.0.XPMCNXM:user/release-keys \
     DeviceName=myron \
     DeviceProduct=myron \
     SystemDevice=missi \

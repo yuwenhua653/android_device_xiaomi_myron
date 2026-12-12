@@ -6,7 +6,7 @@
   {
     "repository": "yuwenhua653/android_device_xiaomi_sm8850-common",
     "target_path": "device/xiaomi/sm8850-common",
-    "branch": "lineage-24.0",
+    "branch": "myron-os4.0.6",
     "remote": "github-non-los"
   },
   {
@@ -18,7 +18,7 @@
   {
     "repository": "yuwenhua653/android_vendor_xiaomi_myron",
     "target_path": "vendor/xiaomi/myron",
-    "branch": "lineage-24.0",
+    "branch": "myron-os4.0.6",
     "remote": "github-non-los"
   },
   {
@@ -28,7 +28,7 @@
   {
     "repository": "yuwenhua653/android_vendor_xiaomi_sm8850-common",
     "target_path": "vendor/xiaomi/sm8850-common",
-    "branch": "lineage-24.0",
+    "branch": "myron-os4.0.6",
     "remote": "github-non-los"
   },
   {

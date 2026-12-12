@@ -1,5 +1,25 @@
 #  Device Tree for Redmi K90 Pro Max / Poco F8 Ultra (myron)
 
+## Stock input for this branch
+
+Use the China full OTA for Redmi K90 Pro Max, `OS4.0.6.0.XPMCNXM` (Android 17).
+Both lists use the same Myron dump for device and platform files.
+
+Use `myron-os4.0.6` for the device, device common, vendor and vendor common
+repositories together. Retain `lineage-24.0` for the three source kernel
+repositories. Do not combine this tree with an OS3 vendor checkout.
+
+Run `./extract-files.py /absolute/path/to/dump` from this device directory
+in an Android source checkout. The dump must include `odm`, `vendor`,
+`mi_ext`, `system`, `system_ext` and `product`. The common extractor updates
+only `vendor/xiaomi/sm8850-common/profiles/myron`. Keep the common root
+build files and the Nezha profile in place. As in the reference tree, the
+firmware list is separate and the product does not add the 43 A/B firmware
+images to incremental or full OTA updates through this extractor.
+
+Based on [K90PM-Development Myron](https://github.com/K90PM-Development/android_device_xiaomi_myron/tree/71c4d56f901c71681e26d2609ef9550f4fda4bf1)
+and [SM8850 common](https://github.com/K90PM-Development/android_device_xiaomi_sm8850-common/tree/63107bcaef5209934ad173063a8336d3c32a7d3a).
+
 ## Spec Sheet
 
 | Feature                 | Specification                                                              |
