@@ -1,39 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# Standard LineageOS/Evolution native kernel integration.
-TARGET_KERNEL_SOURCE := kernel/xiaomi/sm8850
-TARGET_KERNEL_VERSION := 6.12
-TARGET_KERNEL_CONFIG := \
-    gki_defconfig \
-    vendor/canoe_GKI.config \
-    vendor/myron_GKI.config
-
-TARGET_KERNEL_EXT_MODULE_ROOT := kernel/xiaomi/sm8850-modules
-TARGET_KERNEL_EXT_MODULES := \
-    qcom/opensource/mm-drivers/msm_ext_display \
-    qcom/opensource/mm-drivers/hfi_core \
-    qcom/opensource/mm-drivers/hw_fence \
-    qcom/opensource/mm-drivers/sync_fence \
-    qcom/opensource/audio-kernel \
-    qcom/opensource/dsp-kernel \
-    qcom/opensource/mmrm-driver \
-    qcom/opensource/synx-kernel \
-    qcom/opensource/securemsm-kernel \
-    qcom/opensource/spu-kernel \
-    qcom/opensource/datarmnet-ext/mem \
-    qcom/opensource/dataipa \
-    qcom/opensource/datarmnet \
-    qcom/opensource/datarmnet-ext/shs \
-    qcom/opensource/datarmnet-ext/perf \
-    qcom/opensource/data-kernel/drivers/smem-mailbox \
-    nxp/opensource/driver \
-    qcom/opensource/camera-kernel \
-    qcom/opensource/graphics-kernel \
-    qcom/opensource/display-drivers \
-    qcom/opensource/eva-kernel \
-    qcom/opensource/video-driver \
-    qcom/opensource/wlan/platform \
-    qcom/opensource/bt-kernel \
-    qcom/opensource/wlan/qcacld-3.0
+include $(COMMON_PATH)/kernel/BoardConfigKernel.mk
 
 # Preserve the validated partition/load lists. kernel.mk owns installation.
 include $(DEVICE_PATH)/kernel/modules.mk
