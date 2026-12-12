@@ -478,10 +478,8 @@ blob_fixups: blob_fixups_user_type = {
        'odm/lib64/camera/components/com.qti.node.dewarp.so',
        'odm/lib64/vendor.qti.hardware.camera.offlinecamera-service-impl.so',
     ): blob_fixup()
-        .replace_needed(
-            'android.hardware.graphics.allocator-V1-ndk.so',
-            'android.hardware.graphics.allocator-V2-ndk.so'
-        ),
+        # Both OS4 camera libraries already link allocator V2.
+        .remove_needed('android.hardware.graphics.allocator-V1-ndk.so'),
     (
        'vendor/lib64/vendor.xiaomi.hardware.camera.injection-V1-ndk.so',
        'vendor/lib64/vendor.xiaomi.hardware.camera.injection-client.so',

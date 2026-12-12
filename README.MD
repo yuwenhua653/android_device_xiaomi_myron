@@ -11,7 +11,7 @@ repositories. Do not combine this tree with an OS3 vendor checkout.
 
 Run `./extract-files.py /absolute/path/to/dump` from this device directory
 in an Android source checkout. The dump must include `odm`, `vendor`,
-`mi_ext`, `system`, `system_ext` and `product`. The common extractor updates
+`system`, `system_ext` and `product`. The common extractor updates
 only `vendor/xiaomi/sm8850-common/profiles/myron`. Keep the common root
 build files and the Nezha profile in place. As in the reference tree, the
 firmware list is separate and the product does not add the 43 A/B firmware
