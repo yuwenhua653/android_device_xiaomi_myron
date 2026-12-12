@@ -4,6 +4,11 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 
+import os
+
+# Pin the common extraction target even if a previous shell selected Nezha.
+os.environ['XIAOMI_BLOB_PROFILE'] = 'myron'
+
 import extract_utils.tools
 from extract_utils.fixups_blob import (
     BlobFixupCtx,
@@ -31,7 +36,7 @@ namespace_imports = [
     'hardware/qcom-caf/sm8850',
     'hardware/xiaomi',
     'vendor/qcom/opensource/commonsys-intf/display',
-    'vendor/xiaomi/sm8850-common',
+    'vendor/xiaomi/sm8850-common/profiles/myron',
 ]
 
 lib_fixups: lib_fixups_user_type = {

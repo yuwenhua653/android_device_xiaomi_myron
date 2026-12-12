@@ -16,16 +16,20 @@
     "remote": "github-non-los"
   },
   {
-    "repository": "vendor_xiaomi_myron",
-    "target_path": "vendor/xiaomi/myron"
+    "repository": "yuwenhua653/android_vendor_xiaomi_myron",
+    "target_path": "vendor/xiaomi/myron",
+    "branch": "lineage-24.0",
+    "remote": "github-non-los"
   },
   {
     "repository": "vendor_xiaomi_myron-miuicamera",
     "target_path": "vendor/xiaomi/myron-miuicamera"
   },
   {
-    "repository": "vendor_xiaomi_sm8850-common",
-    "target_path": "vendor/xiaomi/sm8850-common"
+    "repository": "yuwenhua653/android_vendor_xiaomi_sm8850-common",
+    "target_path": "vendor/xiaomi/sm8850-common",
+    "branch": "lineage-24.0",
+    "remote": "github-non-los"
   },
   {
     "repository": "yuwenhua653/android_kernel_xiaomi_sm8850",
