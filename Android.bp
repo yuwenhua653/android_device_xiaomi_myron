@@ -12,3 +12,9 @@ prebuilt_etc {
     sub_dir: "init",
     device_specific: true,
 }
+
+vintf_fragment {
+    name: "myron-misys-v3-manifest",
+    vendor: true,
+    src: "configs/vintf/manifest_myron_misys.xml",
+}

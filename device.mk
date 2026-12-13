@@ -20,6 +20,11 @@ $(call inherit-product, vendor/xiaomi/myron/myron-vendor.mk)
 # Call miuicamera
 $(call inherit-product, device/xiaomi/myron-miuicamera/device.mk)
 
+# The cnb camera service requires a VINTF declaration for both AIDL instances.
+ifeq ($(wildcard device/xiaomi/myron-miuicamera/aidl/vendor.xiaomi.hardware.misys-service.xml),)
+PRODUCT_PACKAGES += myron-misys-v3-manifest
+endif
+
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/audio/odm/resourcemanager_canoe_mtp.xml:$(TARGET_COPY_OUT_ODM)/etc/audio/sku_canoe/resourcemanager_canoe_mtp.xml \
     $(LOCAL_PATH)/configs/audio/resourcemanager_canoe_mtp.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio/sku_canoe/resourcemanager_canoe_mtp.xml \
