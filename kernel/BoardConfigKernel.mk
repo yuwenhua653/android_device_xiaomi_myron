@@ -1,6 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 include $(COMMON_PATH)/kernel/BoardConfigKernel.mk
 
+# The OS4.0.6 ADSP uses different charging commands from the OS3 firmware.
+TARGET_KERNEL_CONFIG += vendor/myron_os406.config
+
 # Preserve the validated partition/load lists. kernel.mk owns installation.
 include $(DEVICE_PATH)/kernel/modules.mk
 SYSTEM_KERNEL_MODULES := $(MYRON_SYSTEM_MODULES)
