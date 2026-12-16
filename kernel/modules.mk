@@ -46,3 +46,9 @@ MYRON_ALL_MODULES += $(MYRON_THERMAL_MODULES)
 MYRON_VENDOR_MODULES += mi_thermal_interface.ko
 MYRON_VENDOR_LOAD_MODULES += mi_thermal_interface.ko
 MYRON_ALL_MODULES += mi_thermal_interface.ko
+
+# Load the DCVS monitors after WALT, the PMU and the DCVS providers.
+MYRON_DCVS_MODULES := bwmon.ko memlat.ko
+MYRON_VENDOR_MODULES += $(MYRON_DCVS_MODULES)
+MYRON_VENDOR_LOAD_MODULES += $(MYRON_DCVS_MODULES)
+MYRON_ALL_MODULES += $(MYRON_DCVS_MODULES)
