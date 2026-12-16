@@ -1,0 +1,99 @@
+diff --git a/app/src/com/android/rkpdapp/provisioner/WidevineProvisioner.java b/app/src/com/android/rkpdapp/provisioner/WidevineProvisioner.java
+index 06821a12e1a14d1682ee92e29f33a8f72e038a07..11ca08b56868c91e5933f2cf994d54581958a847 100644
+--- a/app/src/com/android/rkpdapp/provisioner/WidevineProvisioner.java
++++ b/app/src/com/android/rkpdapp/provisioner/WidevineProvisioner.java
+@@ -29,6 +29,7 @@ import com.android.rkpd.flags.Flags;
+ import java.io.BufferedInputStream;
+ import java.io.ByteArrayOutputStream;
+ import java.io.IOException;
++import java.io.InterruptedIOException;
+ import java.io.OutputStream;
+ import java.net.HttpURLConnection;
+ import java.net.URL;
+@@ -37,6 +38,10 @@ import java.util.ArrayList;
+ import java.util.HashMap;
+ import java.util.Map;
+ import java.util.UUID;
++import java.util.concurrent.ScheduledThreadPoolExecutor;
++import java.util.concurrent.ThreadPoolExecutor;
++import java.util.concurrent.TimeUnit;
++import java.util.concurrent.atomic.AtomicBoolean;
+ 
+ /**
+  * Provides the functionality necessary to provision a Widevine instance running Provisioning 4.0.
+@@ -49,6 +54,7 @@ public class WidevineProvisioner extends Worker {
+     private static final int MAX_RETRIES = 3;
+     private static final int TIMEOUT_MS = 20000;
+     private static final int MAX_PROVISIONING_ROUNDS = 2;
++    private static final int MYRON_CONNECT_TIMEOUT_MS = 4_000;
+ 
+     private static final String TAG = "RkpdWidevine";
+     private static final String PROVISIONING_MODEL_PROPERTY = "provisioningModel";
+@@ -65,6 +71,18 @@ public class WidevineProvisioner extends Worker {
+ 
+     public static final UUID WIDEVINE_UUID = new UUID(0xEDEF8BA979D64ACEL, 0xA3C827DCD51D21EDL);
+ 
++    private volatile Runnable mCancelRequest;
++
++    @Override
++    public void onStopped() {
++        super.onStopped();
++        // WorkManager may stop us on the main thread. Only enqueue cancellation here.
++        final Runnable cancel = mCancelRequest;
++        if (cancel != null) {
++            cancel.run();
++        }
++    }
++
+     public WidevineProvisioner(@NonNull Context context, @NonNull WorkerParameters params) {
+         super(context, params);
+     }
+@@ -197,7 +215,8 @@ public class WidevineProvisioner extends Worker {
+         con.setRequestMethod("POST");
+         con.setDoOutput(true);
+         con.setDoInput(true);
+-        con.setConnectTimeout(TIMEOUT_MS);
++        final boolean myron = "myron".equals(Build.DEVICE);
++        con.setConnectTimeout(myron ? MYRON_CONNECT_TIMEOUT_MS : TIMEOUT_MS);
+         con.setReadTimeout(TIMEOUT_MS);
+ 
+         final byte[] jsonBodyBytes = packageSignedRequestJson(data);
+@@ -207,6 +226,38 @@ public class WidevineProvisioner extends Worker {
+             con.setRequestProperty(prop.getKey(), prop.getValue());
+         }
+ 
++        if (!myron) {
++            return postRequest(con, jsonBodyBytes);
++        }
++
++        // Android retries a connect timeout on subsequent addresses. Use one deadline
++        // across all routes in this round. Keep network I/O on the WorkManager thread.
++        // Discard a late onStopped callback if cleanup already shut down the timer.
++        final ScheduledThreadPoolExecutor timer =
++                new ScheduledThreadPoolExecutor(1, new ThreadPoolExecutor.DiscardPolicy());
++        final AtomicBoolean closed = new AtomicBoolean();
++        final Runnable close = () -> {
++            if (closed.compareAndSet(false, true)) {
++                con.disconnect();
++            }
++        };
++        // A stop can race the first connect. Keep the deadline armed even if
++        // disconnect() was a no-op before the HTTP engine existed.
++        mCancelRequest = () -> timer.execute(con::disconnect);
++        try {
++            if (isStopped()) {
++                throw new InterruptedIOException("WV provisioning stopped");
++            }
++            timer.schedule(close, TIMEOUT_MS, TimeUnit.MILLISECONDS);
++            return postRequest(con, jsonBodyBytes);
++        } finally {
++            mCancelRequest = null;
++            timer.shutdownNow();
++            close.run();
++        }
++    }
++
++    private byte[] postRequest(HttpURLConnection con, byte[] jsonBodyBytes) throws IOException {
+         try (OutputStream os = con.getOutputStream()) {
+             os.write(jsonBodyBytes);
+         }

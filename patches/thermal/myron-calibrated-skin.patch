@@ -1,0 +1,146 @@
+--- a/thermalConfig.cpp
++++ b/thermalConfig.cpp
+@@ -39,4 +39,5 @@
+ #include "thermalData.h"
+ #include "thermalConfig.h"
++#include <cutils/properties.h>
+
+ namespace aidl {
+@@ -5318,4 +5319,22 @@
+ 		}
+
++		// Myron's VIRTUAL-SENSOR0 is already calibrated by mi_thermald.
++		char product[PROPERTY_VALUE_MAX];
++		if (socID == 660 &&
++		    property_get("ro.product.vendor.device", product, "") > 0 &&
++		    std::string_view(product) == "myron") {
++			for (auto& cfg : conf) {
++				if (cfg.type != TemperatureType::SKIN ||
++				    cfg.sensor_list != std::vector<std::string>{"sys-therm-0"})
++					continue;
++				cfg.sensor_list = {"mi-board-skin"};
++				cfg.virtual_sensor_flag = false;
++				cfg.no_trip_set = true;
++				cfg.vs_sensor_list.clear();
++				cfg.weight_list.clear();
++				cfg.trip_sensor_list.clear();
++			}
++		}
++
+ 		return conf;
+ 	}
+--- a/thermalCommon.cpp
++++ b/thermalCommon.cpp
+@@ -41,6 +41,8 @@
+ #include <fstream>
+ #include <sys/time.h>
+
++#include <cerrno>
++#include <android-base/properties.h>
+ #include <android-base/logging.h>
+ #include "thermalCommon.h"
+
+@@ -624,18 +626,29 @@
+ 	if (sensor.virtual_sensor_flag)
+ 		return virtual_sensor_read_temperature(sensor);
+
++	// This zone exists before mi_thermald writes its first sample.
++	const bool boardSkin = sensor.t.type == TemperatureType::SKIN &&
++			sensor.sensor_name == "mi-board-skin" &&
++			::android::base::GetProperty("ro.product.vendor.device", "") == "myron";
++
+ 	do {
+ 		snprintf(file_name, sizeof(file_name), TEMPERATURE_FILE_FORMAT,
+ 			sensor.tzn);
+ 		ret = readLineFromFile(std::string(file_name), buf);
++		// fgets failure can produce a positive ferror() with an empty buffer.
++		if (boardSkin && (ret <= 0 || buf.empty()))
++			return -ENODATA;
+ 		if (ret <= 0) {
+ 			LOG(ERROR) << "Temperature read error:"<< ret <<
+ 				" for sensor " << sensor.t.name;
+ 			return -1;
+ 		}
+ 		try {
+-			sensor.t.value = (float)std::stoi(buf, nullptr, 0) /
+-				 (float)sensor.mulFactor;
++			size_t consumed = 0;
++			int raw = std::stoi(buf, &consumed, 0);
++			if (boardSkin && consumed != buf.size())
++				return -ENODATA;
++			sensor.t.value = (float)raw / (float)sensor.mulFactor;
+ 			read_ok = true;
+ 		}
+ 		catch (std::exception &err) {
+@@ -647,6 +660,8 @@
+ 		}
+ 		ct++;
+ 	} while (!read_ok && ct < RETRY_CT);
++	if (boardSkin && !read_ok)
++		return -ENODATA;
+ 	LOG(DEBUG) << "Sensor Name:" << sensor.t.name << ". Temperature:" <<
+ 		(float)sensor.t.value << std::endl;
+
+--- a/thermalUtilsNetlink.cpp
++++ b/thermalUtilsNetlink.cpp
+@@ -34,6 +34,7 @@
+ Copyright (c) 2023-2024 Qualcomm Innovation Center, Inc. All rights reserved.
+ SPDX-License-Identifier: BSD-3-Clause-Clear */
+
++#include <cerrno>
+ #include <android-base/file.h>
+ #include <android-base/logging.h>
+ #include <android-base/properties.h>
+@@ -48,6 +49,14 @@
+ namespace android {
+ namespace hardware {
+ namespace thermal {
++
++// Keep the zone registered for netlink samples. Do not publish a default
++// or stale value, or let one pending board reading discard other sensors.
++static bool pendingBoardSkin(const struct therm_sensor& sensor, int status)
++{
++	return status == -ENODATA && sensor.t.type == TemperatureType::SKIN &&
++		sensor.sensor_name == "mi-board-skin";
++}
+
+ ThermalUtils::ThermalUtils(const ueventCB &inp_cb, const notifyCB &inp_cdev_cb):
+ 	cfg(),
+@@ -79,7 +88,8 @@
+ 		std::lock_guard<std::mutex> _lock(sens_cb_mutex);
+ 		for (struct therm_sensor sens: sensorList) {
+ 			thermalConfig[sens.tzn] = sens;
+-			cmnInst.read_temperature(sens);
++			if (pendingBoardSkin(sens, cmnInst.read_temperature(sens)))
++				continue;
+ 			cmnInst.estimateSeverity(sens);
+ 			if (!sens.no_trip_set)
+ 				cmnInst.initThreshold(sens);
+@@ -275,7 +285,8 @@
+ 			if (sens.sensor_name != name)
+ 				continue;
+ 			thermalConfig[sens.tzn] = sens;
+-			cmnInst.read_temperature(sens);
++			if (pendingBoardSkin(sens, cmnInst.read_temperature(sens)))
++				continue;
+ 			cmnInst.estimateSeverity(sens);
+ 			if (!sens.no_trip_set)
+ 				cmnInst.initThreshold(sens);
+@@ -295,6 +306,8 @@
+ 		struct therm_sensor& sens = it->second;
+
+ 		ret = cmnInst.read_temperature(sens);
++		if (pendingBoardSkin(sens, ret))
++			continue;
+ 		if (ret < 0)
+ 			return ret;
+ 		Notify(sens);
+@@ -319,6 +332,8 @@
+ 		if (sens.t.type != type)
+ 			continue;
+ 		ret = cmnInst.read_temperature(sens);
++		if (pendingBoardSkin(sens, ret))
++			continue;
+ 		if (ret < 0)
+ 			return ret;
+ 		Notify(sens);

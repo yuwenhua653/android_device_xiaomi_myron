@@ -1,0 +1,2 @@
+# MiuiCamera also initializes MiSys from its signed push service process.
+user=_app seinfo=platform name=com.android.camera:pushservice domain=miuicamera_app type=app_data_file levelFrom=user
