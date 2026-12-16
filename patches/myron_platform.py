@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Check, apply or revert the Myron thermal HAL and RKPD changes."""
+"""Check, apply or revert the Myron thermal HAL, RKPD and camera changes."""
 import argparse
 import hashlib
 from pathlib import Path
@@ -21,6 +21,11 @@ PROJECTS = (
      "RemoteKeyProvisioning/0001-rkpd-bound-myron-widevine-network-attempt.patch", {
         "app/src/com/android/rkpdapp/provisioner/WidevineProvisioner.java": {
             "06821a12e1a14d1682ee92e29f33a8f72e038a07": "11ca08b56868c91e5933f2cf994d54581958a847",
+        },
+    }),
+    ("frameworks/base", "frameworks-base/0001-myron-camera-streaming.patch", {
+        "services/core/java/com/android/server/camera/CameraServiceProxy.java": {
+            "7850d3e32f48b726c4e49b6eb13987bf2916ff20": "890a0281ff46a64a0d16c63b2717d0a5b0cac14e",
         },
     }),
 )

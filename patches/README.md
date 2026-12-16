@@ -2,12 +2,12 @@
 
 The kernel, device trees, common device and vendor changes belong together.
 Use the Myron OS4.0.6 device and vendor profiles with the lineage-24.0 SM8850
-kernel and DTS. Updating those repositories alone leaves two Android platform
-projects unchanged. Apply the changes below before starting an Android build.
+kernel and DTS. Updating those repositories alone leaves three Android
+platform projects unchanged. Apply the changes below before starting an Android build.
 
 ## Apply to the Android checkout
 
-Run at the source root. The first invocation only checks both projects.
+Run at the source root. The first invocation only checks the three projects.
 The second applies the patches to matching sources and verifies every changed
 file. Both the unmodified thermal project and the combined Nezha thermal
 configuration are supported. Review newly synced upstream revisions before
@@ -30,6 +30,12 @@ checks, transport security, the original endpoint, request data and retry
 limits. Scheduling, DNS, a second round or a later retry can extend elapsed
 job time. Real network reachability still determines provisioning success.
 
+The frameworks/base patch requests CAMERA_STREAMING_LOW on Myron while
+at least one camera stream is active. It releases the hint after the last
+stream closes or the camera service dies. The common powerhint.json maps
+this hint to scene 15, ahead of game scene 19 and normal scene 0. Keep the
+common device and Power HAL configuration in sync with this patch.
+
 ## Verify
 
 Use a C++17 compiler and a JDK 17 or newer. The RKPD test uses a local
@@ -39,16 +45,30 @@ mock connection. It requires no device or network.
 p=device/xiaomi/myron/patches
 python3 -B "$p/thermal/test_skin.py" hardware/qcom-caf/thermal
 python3 -B "$p/RemoteKeyProvisioning/offline_test.py" packages/modules/RemoteKeyProvisioning
+python3 -B "$p/frameworks-base/test_camera.py" . device/xiaomi/sm8850-common/configs/perf/powerhint.json
 ```
 
-Rebuild the ROM including the thermal service, com.android.rkpd APEX, policy,
-device trees and kernel modules. Check the running build before comparing
+Rebuild the ROM including services.jar, the thermal service, com.android.rkpd
+APEX, policy, device trees and kernel modules. Check the running build before comparing
 battery history. Verify the SKIN temperature against board_sensor_temp,
 both camera process domains, video playback and suspend time under similar
 screen-off conditions. The VPP change defers startup. Test an actual client
 to check DSP session creation.
 
-## Revert the two platform changes
+On Myron, open camera preview and return to the launcher. Check that the
+framework logs the streaming request and release. Look for myron_scene
+requests 15 and 0 and matching reads by mi_thermald. If a game hint is
+still active, expect 19 on release instead of 0.
+
+For a read-only ADB check, run this command at the Android source root.
+The script saves a filtered report in the current directory. It does not
+start apps or write device nodes.
+
+```sh
+python3 -B device/xiaomi/myron/patches/thermal/collect.py --seconds 60
+```
+
+## Revert the three platform changes
 
 ```sh
 python3 -B device/xiaomi/myron/patches/myron_platform.py --revert

@@ -1,0 +1,70 @@
+diff --git a/services/core/java/com/android/server/camera/CameraServiceProxy.java b/services/core/java/com/android/server/camera/CameraServiceProxy.java
+--- a/services/core/java/com/android/server/camera/CameraServiceProxy.java
++++ b/services/core/java/com/android/server/camera/CameraServiceProxy.java
+@@ -58,6 +58,7 @@
+ import android.hardware.devicestate.DeviceStateManager;
+ import android.hardware.devicestate.DeviceStateManager.FoldStateListener;
+ import android.hardware.display.DisplayManager;
++import android.hardware.power.Mode;
+ import android.hardware.usb.UsbDevice;
+ import android.hardware.usb.UsbManager;
+ import android.hidl.manager.V1_0.IServiceManager;
+@@ -69,6 +70,7 @@
+ import android.os.HandlerExecutor;
+ import android.os.IBinder;
+ import android.os.Message;
++import android.os.PowerManagerInternal;
+ import android.os.Process;
+ import android.os.RemoteException;
+ import android.os.ResultReceiver;
+@@ -1284,6 +1286,9 @@
+             // All cameras reset to idle on camera service death
+             boolean wasEmpty = mActiveCameraUsage.isEmpty();
+             mActiveCameraUsage.clear();
++            if (!wasEmpty) {
++                postMyronStreamingHint();
++            }
+ 
+             if ( mNotifyNfc && !wasEmpty ) {
+                 notifyNfcService(/*enablePolling*/ true);
+@@ -1671,10 +1676,40 @@
+                     break;
+             }
+             boolean isEmpty = mActiveCameraUsage.isEmpty();
++            if (wasEmpty != isEmpty) {
++                postMyronStreamingHint();
++            }
+             if ( mNotifyNfc && (wasEmpty != isEmpty) ) {
+                 notifyNfcService(isEmpty);
+             }
+         }
++    }
++
++    // Myron's camera stack has no persistent streaming hint on this build.
++    // The handler serializes transitions without calling PowerManager under mLock.
++    private boolean mMyronStreamingRequested;
++
++    private void postMyronStreamingHint() {
++        if (!"myron".equals(android.os.Build.DEVICE)) {
++            return;
++        }
++        mHandler.post(() -> {
++            final boolean active;
++            synchronized (mLock) {
++                active = !mActiveCameraUsage.isEmpty();
++            }
++            if (active == mMyronStreamingRequested) {
++                return;
++            }
++            final PowerManagerInternal power = LocalServices.getService(PowerManagerInternal.class);
++            if (power == null) {
++                Slog.w(TAG, "PowerManager unavailable for Myron camera streaming");
++                return;
++            }
++            power.setPowerMode(Mode.CAMERA_STREAMING_LOW, active);
++            mMyronStreamingRequested = active;
++            Slog.i(TAG, "Myron camera streaming requested=" + active);
++        });
+     }
+ 
+     private void updateFeatureCombinationQuery(CameraFeatureCombinationStats featureCombStats) {
