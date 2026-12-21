@@ -17,6 +17,7 @@ TARGET_SCREEN_DENSITY := 520
 
 # Native kernel and modules built by the ROM kernel.mk.
 include $(DEVICE_PATH)/kernel/BoardConfigKernel.mk
+include $(DEVICE_PATH)/thermal/BoardConfig.mk
 
 TARGET_ODM_PROP += $(DEVICE_PATH)/configs/properties/odm.prop
 TARGET_SYSTEM_EXT_PROP += $(DEVICE_PATH)/configs/properties/system_ext.prop

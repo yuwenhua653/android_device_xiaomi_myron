@@ -1,0 +1,15 @@
+# Never interpolate a writable property into a file path or command.
+on property:sys.myron.thermal.context=0
+    write /sys/devices/virtual/thermal/thermal_message/context_scene 0
+
+on property:sys.myron.thermal.context=5
+    write /sys/devices/virtual/thermal/thermal_message/context_scene 5
+
+on property:sys.myron.thermal.context=10
+    write /sys/devices/virtual/thermal/thermal_message/context_scene 10
+
+on property:sys.myron.thermal.context=11
+    write /sys/devices/virtual/thermal/thermal_message/context_scene 11
+
+on property:sys.myron.thermal.context=14
+    write /sys/devices/virtual/thermal/thermal_message/context_scene 14

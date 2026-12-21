@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Check, apply or revert the Myron thermal HAL, RKPD and camera changes."""
+"""Check, apply or revert the Myron thermal HAL, RKPD, camera and SystemUI changes."""
 import argparse
 import hashlib
 from pathlib import Path
@@ -26,6 +26,11 @@ PROJECTS = (
     ("frameworks/base", "frameworks-base/0001-myron-camera-streaming.patch", {
         "services/core/java/com/android/server/camera/CameraServiceProxy.java": {
             "7850d3e32f48b726c4e49b6eb13987bf2916ff20": "890a0281ff46a64a0d16c63b2717d0a5b0cac14e",
+        },
+    }),
+    ("frameworks/base", "frameworks-base/0002-myron-keyguard-charge.patch", {
+        "packages/SystemUI/src/com/android/systemui/statusbar/KeyguardIndicationController.java": {
+            "b6f7769d497711ff76e2d06361092fd3fc99b078": "49dc364ee6aa9d91b7fc21c49edd9b5639e8e1d2",
         },
     }),
 )

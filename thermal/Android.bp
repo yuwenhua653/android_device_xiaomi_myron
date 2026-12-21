@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: Apache-2.0
+android_app {
+    name: "MyronThermalContext",
+    certificate: "platform",
+    platform_apis: true,
+    srcs: ["src/**/*.java"],
+    system_ext_specific: true,
+    optimize: { enabled: false },
+}

@@ -1,0 +1,9 @@
+# No shared system UID, no direct sysfs access and no generic property writes.
+type myron_context_app, domain, coredomain;
+app_domain(myron_context_app)
+allow myron_context_app app_api_service:service_manager find;
+allow myron_context_app activity_task_service:service_manager find;
+
+system_restricted_prop(myron_thermal_context_prop)
+set_prop(myron_context_app, myron_thermal_context_prop)
+get_prop(vendor_init, myron_thermal_context_prop)

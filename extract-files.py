@@ -397,27 +397,77 @@ def blob_fixup_camx_4k120(
     *args,
     **kwargs,
 ):
-    """Append 0@8@120 to VideoSizeCustom in camxoverridesettings.txt."""
+    """Append 4K120 resolution and EIS entries in camxoverridesettings.txt."""
     with open(file_path, 'r', newline='', encoding='utf-8') as f:
         content = f.read()
 
-    def _add_4k120(match: re.Match[str]) -> str:
-        line = match.group(1)
-        if re.search(r'(?:^|[=|])0@8@120(?:\||$)', line):
-            return match.group(0)
-        return f'{line}|0@8@120{match.group(2)}'
+    updated = content
+    for key, value in (
+        ('VideoSizeCustom', '0@8@120'),
+        ('vsquality', '8@120'),
+    ):
+        def _append_value(match: re.Match[str], val: str = value) -> str:
+            line = match.group(1)
+            if re.search(rf'(?:^|[=|]){re.escape(val)}(?:\||$)', line):
+                return match.group(0)
+            sep = '' if line.endswith('=') else '|'
+            return f'{line}{sep}{val}{match.group(2)}'
 
-    updated, count = re.subn(
-        r'^([ \t]*VideoSizeCustom[ \t]*=[^\r\n]*?)([ \t]*\r?)$',
-        _add_4k120,
-        content,
-        flags=re.MULTILINE,
-    )
-    if count == 0:
-        raise ValueError(f'{file_path}: VideoSizeCustom not found')
+        updated, count = re.subn(
+            rf'^([ \t]*{key}[ \t]*=[^\r\n]*?)([ \t]*\r?)$',
+            _append_value,
+            updated,
+            flags=re.MULTILINE,
+        )
+        if count != 1:
+            raise ValueError(f'{file_path}: expected exactly one {key} setting')
+
     if updated != content:
         with open(file_path, 'w', newline='', encoding='utf-8') as f:
             f.write(updated)
+
+
+def blob_fixup_myron_dax(ctx: BlobFixupCtx, file: File, file_path: str, *args, **kwargs):
+    """Only change the ten stock speaker matrices. Preserve all gain and headset tuning."""
+    from pathlib import Path
+    from xml.etree import ElementTree
+
+    path = Path(file_path)
+    data = path.read_bytes()
+    profiles = {
+        'speaker_landscape_large', 'speaker_landscape_medium', 'speaker_landscape_small',
+        'speaker_bass', 'speaker_loudness',
+    }
+    # K90PM-Development/android_device_xiaomi_myron 6bf229746d
+    matrices = (
+        (
+            '10,24,16384,0,16384,0,0,16384,0,0,11583,11583,0,0,4096,4096,4096,4096,0,0,16384,0,0,0,0,16384',
+            '10,24,16384,0,8192,0,0,16384,8192,0,11583,11583,0,0,4096,4096,8192,0,0,0,8192,0,0,0,8192,0',
+        ),
+        (
+            '11,32,16384,0,16384,0,0,16384,0,16384,11583,11583,0,0,4096,4096,4096,4096,0,0,16384,0,0,0,0,16384,0,0,16384,0,0,0,0,16384',
+            '11,32,16384,0,8192,0,0,16384,8192,0,11583,11583,0,0,4096,4096,8192,0,0,0,8192,0,0,0,8192,0,0,0,8192,0,0,0,8192,0',
+        ),
+
+    )
+    root = ElementTree.fromstring(data)
+    speakers = [t for t in root.iter('tuning') if t.get('name') in profiles and
+                t.get('endpoint_type') == 'speaker' and t.get('output_channels') == '4']
+    if len(speakers) != len(profiles) or {t.get('name') for t in speakers} != profiles:
+        raise ValueError(f'{file_path}: unexpected Myron DAX speaker profiles')
+    result = data
+    for old, new in matrices:
+        for tuning in speakers:
+            values = [e.get('value') for e in tuning.findall('data/output-mode/mix_matrix/element')]
+            if values.count(old) + values.count(new) != 1:
+                raise ValueError(f'{file_path}: unrecognized speaker matrix')
+        before, after = (f'value="{value}"'.encode() for value in (old, new))
+        if data.count(before) + data.count(after) != len(profiles):
+            raise ValueError(f'{file_path}: ambiguous DAX layout')
+        result = result.replace(before, after)
+    if result != data:
+        path.write_bytes(result)
+
 
 namespace_imports = [
     'device/xiaomi/sm8850-common',
@@ -550,6 +600,8 @@ blob_fixups: blob_fixups_user_type = {
         'odm/lib64/camera/com.qti.sensor.myron_aac_ovx9500_wide_ii.so',
     ): blob_fixup()
         .call(blob_fixup_ovx9500_driver_modes, need_tmp_dir=False),
+    'odm/etc/dolby/dax-default.xml': blob_fixup()
+        .call(blob_fixup_myron_dax, need_tmp_dir=False),
     'odm/etc/camera/camxoverridesettings.txt': blob_fixup()
         .call(blob_fixup_camx_4k120, need_tmp_dir=False),
 }  # fmt: skip

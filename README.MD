@@ -5,9 +5,11 @@
 Use the China full OTA for Redmi K90 Pro Max, `OS4.0.6.0.XPMCNXM` (Android 17).
 Both lists use the same Myron dump for device and platform files.
 
-Use `myron-os4.0.6` for the device, device common, vendor and vendor common
-repositories together. Retain `lineage-24.0` for the three source kernel
-repositories. Do not combine this tree with an OS3 vendor checkout.
+Use `lineage-24.0` for the device, device common, vendor, vendor common
+and all three kernel repositories. Keep the OS4 profiles together. Enable
+Git LFS before syncing vendor sources. Apply the [platform patches](patches/README.md)
+before building to include the Myron lock-screen charging indication and
+camera thermal hints.
 
 Run `./extract-files.py /absolute/path/to/dump` from this device directory
 in an Android source checkout. The dump must include `odm`, `vendor`,

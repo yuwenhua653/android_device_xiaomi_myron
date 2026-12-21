@@ -34,6 +34,10 @@ MYRON_VENDOR_LOAD_MODULES += hl7603.ko cpuss_telemetry.ko qcom_cpuss_sleep_stats
 MYRON_VENDOR_MODULES += sc96281_charger.ko
 MYRON_VENDOR_LOAD_MODULES += sc96281_charger.ko
 MYRON_ALL_MODULES += sc96281_charger.ko
+# Recovery has its own MCA providers but cannot rely on a mounted vendor_dlkm.
+# Leave normal Android loading to the vendor list, after MCA initialization.
+MYRON_RAMDISK_MODULES += sc96281_charger.ko
+MYRON_RECOVERY_LOAD_MODULES += sc96281_charger.ko
 
 # Restored QTI thermal providers: normal Android vendor_dlkm loading.
 # SCMI, IPC logging and PMIC providers are already in the first-stage list.
